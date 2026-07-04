@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>افهم صاحبك — كأس العالم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+
+/* ═══════════════════════════════════════
+   RESET
+═══════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ═══════════════════════════════════════
+   ROOT VARS — World Cup palette
+   Deep stadium green + trophy gold
+═══════════════════════════════════════ */
+:root {
+  --green-dark:  #0f0f1a;
+  --green-mid:   #121220;
+  --green-field: #161628;
+  --green-light: #1c1c30;
+  --gold:        #4fc3f7;
+  --gold-bright: #81d4fa;
+  --gold-light:  #b3e5fc;
+  --white:       #ffffff;
+  --white-soft:  rgba(255,255,255,0.85);
+  --white-muted: rgba(255,255,255,0.4);
+  --white-faint: rgba(255,255,255,0.07);
+}
+
+/* ═══════════════════════════════════════
+   BODY
+═══════════════════════════════════════ */
+html, body {
+  width: 100%; height: 100%;
+  font-family: 'Cairo', sans-serif;
+  overflow: hidden;
+}
+
+body {
+  background: var(--green-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* ═══════════════════════════════════════
+   ANIMATED STADIUM FIELD BACKGROUND
+═══════════════════════════════════════ */
+.field-bg {
+  display: none;
+}
+
+
+/* ═══════════════════════════════════════
+   CONFETTI CANVAS
+═══════════════════════════════════════ */
+#confetti-canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════
+   HEADER — Trophy + Title
+═══════════════════════════════════════ */
+.header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 10;
+  text-align: center;
+  padding: 18px 20px 14px;
+  background: linear-gradient(180deg, rgba(15,15,26,0.98) 0%, rgba(15,15,26,0) 100%);
+}
+
+.wc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px;
+  border: 1px solid rgba(79,195,247,0.35);
+  border-radius: 50px;
+  background: rgba(79,195,247,0.06);
+  margin-bottom: 10px;
+}
+
+.wc-badge-line {
+  width: 28px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+
+.wc-badge-line.r {
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.wc-badge-text {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.site-title {
+  font-size: clamp(1.5rem, 5vw, 2.4rem);
+  font-weight: 900;
+  color: var(--white);
+  letter-spacing: -0.5px;
+  line-height: 1;
+  text-shadow: 0 0 40px rgba(79,195,247,0.3);
+}
+
+.site-title span {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold-light), var(--gold));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: goldShine 4s linear infinite;
+}
+
+@keyframes goldShine {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+.site-sub {
+  font-size: 0.72rem;
+  color: var(--white-muted);
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* ═══════════════════════════════════════
+   MAIN SCENE
+═══════════════════════════════════════ */
+.scene-wrap {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+/* ═══════════════════════════════════════
+   PLAYER CARD — FIFA style
+═══════════════════════════════════════ */
+.card-stage {
+  position: relative;
+  width: 160px;
+  height: 224px;
+  user-select: none;
+}
+
+.player-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  opacity: 0;
+  transform: translateY(80px) rotate(8deg) scale(0.6);
+  transition: none;
+  overflow: hidden;
+
+  background: linear-gradient(145deg,
+    #4a3705 0%,
+    #2a1c00 35%,
+    #140b00 75%,
+    #050300 100%
+  );
+  border: 1.5px solid rgba(255, 215, 0, 0.5);
+  box-shadow:
+    inset 0 0 20px rgba(255, 215, 0, 0.1),
+    0 0 0 1px rgba(255, 215, 0, 0.2),
+    0 10px 40px rgba(212,160,23,0.25),
+    0 20px 60px rgba(0,0,0,0.8);
+}
+
+/* Shiny top overlay */
+.player-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 55%;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.25) 0%,
+    rgba(255, 215, 0, 0.08) 25%,
+    transparent 55%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.player-card.fly {
+  animation: cardFly 0.65s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+
+.player-card.show {
+  opacity: 1;
+  transform: translateY(0) rotate(-3deg) scale(1);
+  transition: none;
+}
+
+@keyframes cardFly {
+  0%   { opacity:0; transform: translateY(100px) rotate(20deg) scale(0.4); }
+  50%  { opacity:1; transform: translateY(-20px) rotate(-6deg) scale(1.08); }
+  100% { opacity:1; transform: translateY(0) rotate(-3deg) scale(1); }
+}
+
+/* Card inner layout */
+.card-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 12px 14px;
+}
+
+/* Badge top-left corner */
+.card-rating {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-weight: 900;
+  text-align: right;
+}
+
+.card-rating .pos { font-size: 12px; font-weight: 900; letter-spacing: 2px; color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.5); }
+
+/* Trophy icon */
+.card-trophy {
+  margin-top: 8px;
+}
+
+/* Separator */
+.card-sep {
+  width: 70%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212,160,23,0.5), transparent);
+  margin: 4px 0;
+}
+
+/* Player name */
+.card-name {
+  font-family: 'Cairo', sans-serif;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #fff;
+  text-align: center;
+  line-height: 1.4;
+  word-break: break-word;
+  direction: rtl;
+  text-shadow: 0 2px 5px rgba(0,0,0,1), 0 0 10px rgba(255,215,0,0.3);
+  letter-spacing: 0.2px;
+  padding: 0 4px;
+}
+
+/* WC label bottom */
+.card-wc {
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #ffd700;
+  text-shadow: 0 0 8px rgba(255,215,0,0.3);
+}
+
+/* ═══════════════════════════════════════
+   HINT TEXT
+═══════════════════════════════════════ */
+.tap-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--white-muted);
+  letter-spacing: 0.3px;
+  direction: rtl;
+  transition: color 0.4s, opacity 0.4s;
+  text-align: center;
+}
+
+.tap-hint.active { color: var(--gold-bright); }
+
+/* ═══════════════════════════════════════
+   PULL BUTTON — Gold WC style
+═══════════════════════════════════════ */
+.btn-outer {
+  position: relative;
+  filter: drop-shadow(0 10px 28px rgba(255,176,48,0.45));
+  animation: btnFloat 3s ease-in-out infinite;
+}
+
+@keyframes btnFloat {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+
+.btn-outer.kick {
+  animation: btnKick 0.45s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+
+@keyframes btnKick {
+  0%   { transform: translateY(0) scale(1); }
+  30%  { transform: translateY(-28px) scale(1.12); }
+  65%  { transform: translateY(-10px) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.pull-btn {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Cairo', sans-serif;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--green-dark);
+  text-transform: uppercase;
+
+  /* Layered gold/orange for button */
+  background: linear-gradient(160deg,
+    #ffc966 0%,
+    #ffb030 40%,
+    #e69500 70%,
+    #cc8000 100%
+  );
+  border-radius: 50px;
+  padding: 0 44px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  white-space: nowrap;
+
+  box-shadow:
+    0 6px 0 #995c00,
+    0 10px 30px rgba(204,128,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.3);
+
+  transition: transform 0.12s, box-shadow 0.12s;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shine sweep */
+.pull-btn::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: skewX(-15deg);
+  animation: btnShine 3s ease-in-out infinite;
+}
+
+@keyframes btnShine {
+  0%,100% { left: -100%; }
+  50%     { left: 160%; }
+}
+
+.pull-btn:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 1px 0 #995c00,
+    0 3px 10px rgba(204,128,0,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+/* Ball SVG inside button */
+.btn-ball {
+  width: 22px; height: 22px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+}
+
+/* ═══════════════════════════════════════
+   CARD SHADOW UNDER BUTTON
+═══════════════════════════════════════ */
+.btn-shadow {
+  width: 100px; height: 12px;
+  background: radial-gradient(ellipse, rgba(79,195,247,0.35) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: shadowPulse 3s ease-in-out infinite;
+  margin-top: -6px;
+}
+
+@keyframes shadowPulse {
+  0%,100% { transform: scaleX(1); opacity: 0.8; }
+  50%      { transform: scaleX(0.65); opacity: 0.35; }
+}
+
+
+
+/* ═══════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════ */
+.footer {
+  position: fixed;
+  bottom: 18px;
+  left: 50%; transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  background: rgba(79,195,247,0.08);
+  border: 1px solid rgba(79,195,247,0.2);
+  border-radius: 50px;
+  color: rgba(79,195,247,0.6);
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  transition: all 0.25s;
+}
+
+.admin-link:hover {
+  background: rgba(79,195,247,0.15);
+  border-color: rgba(79,195,247,0.4);
+  color: rgba(79,195,247,0.9);
+  transform: translateY(-1px);
+}
+
+.admin-link svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+
+.footer-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(79,195,247,0.35);
+}
+
+.footer-text {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(79,195,247,0.3);
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-height: 640px) {
+  .header { padding: 12px 20px 10px; }
+  .site-title { font-size: 1.4rem; }
+  .scene-wrap { gap: 14px; margin-top: 10px; }
+  .card-stage { width: 140px; height: 196px; }
+  .pull-btn { height: 50px; font-size: 0.88rem; padding: 0 32px; }
+}
+
+@media (max-width: 360px) {
+  .card-stage { width: 140px; height: 196px; }
+  .pull-btn { padding: 0 28px; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Confetti -->
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+<!-- Field Background -->
+<div class="field-bg">
+  <div class="field-marks">
+    <div class="halfway-line"></div>
+    <div class="center-circle"></div>
+    <div class="center-dot"></div>
+    <div class="penalty-top"></div>
+    <div class="penalty-bot"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="wc-badge">
+    <div class="wc-badge-line"></div>
+    <span class="wc-badge-text">كابتن جمجم</span>
+    <div class="wc-badge-line r"></div>
+  </div>
+  <div class="site-title"><span>افهم صاحبك</span></div>
+  <div class="site-sub">اسحب كارت واكتشف اللاعب</div>
+</header>
+
+<!-- Main Scene -->
+<div class="scene-wrap">
+
+  <!-- Card -->
+  <div class="card-stage" id="cardStage">
+    <div class="player-card" id="card">
+      <div class="card-inner">
+
+        <div class="card-rating">
+          <span class="pos">GMGM</span>
+        </div>
+
+        <!-- Trophy SVG -->
+        <div class="card-trophy">
+          <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 34c-8 0-14-6-14-14V10h28v10c0 8-6 14-14 14z" fill="url(#tg1)" stroke="rgba(79,195,247,0.4)" stroke-width="0.8"/>
+            <path d="M10 14H6c0 4 2 8 6 10" stroke="rgba(79,195,247,0.5)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <path d="M38 14h4c0 4-2 8-6 10" stroke="rgba(79,195,247,0.5)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <rect x="19" y="34" width="10" height="5" rx="1" fill="url(#tg2)"/>
+            <rect x="15" y="39" width="18" height="3" rx="1.5" fill="url(#tg3)"/>
+            <defs>
+              <linearGradient id="tg1" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#b3e5fc"/>
+                <stop offset="50%" stop-color="#4fc3f7"/>
+                <stop offset="100%" stop-color="#0288d1"/>
+              </linearGradient>
+              <linearGradient id="tg2" x1="19" y1="34" x2="29" y2="39" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4fc3f7"/>
+                <stop offset="100%" stop-color="#0288d1"/>
+              </linearGradient>
+              <linearGradient id="tg3" x1="15" y1="39" x2="33" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4fc3f7"/>
+                <stop offset="100%" stop-color="#0288d1"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <div class="card-sep"></div>
+        <div class="card-name" id="cardName">?</div>
+        <div class="card-sep"></div>
+        <div class="card-wc">GMGM</div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Hint -->
+  <div class="tap-hint" id="hint">اضغط الزرار عشان تسحب كارت</div>
+
+  <!-- Button -->
+  <div class="btn-outer" id="btnOuter">
+    <button class="pull-btn" id="pullBtn" onclick="handleClick()">
+      <!-- Inline football SVG -->
+      <svg class="btn-ball" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="11" fill="#ffffff" stroke="#cccccc" stroke-width="0.4"/>
+        <g fill="#333333" stroke="#222222" stroke-width="0.3" stroke-linejoin="round">
+          <polygon points="12,2 14.5,5 13.5,8.5 10.5,8.5 9.5,5"/>
+          <polygon points="19.5,7 21.5,11 19,13.5 15.5,12 15.5,8.5"/>
+          <polygon points="4.5,7 8.5,8.5 8.5,12 5,13.5 2.5,11"/>
+          <polygon points="21.5,16.5 20,20 16.5,20 14.5,17 16.5,14"/>
+          <polygon points="2.5,16.5 7.5,14 9.5,17 7.5,20 4,20"/>
+          <polygon points="12,22 9.5,19 11,16.5 13,16.5 14.5,19"/>
+        </g>
+      </svg>
+      اسحب كارت
+    </button>
+  </div>
+  <div class="btn-shadow" id="btnShadow"></div>
+
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-row">
+    <div class="footer-dot"></div>
+    <span class="footer-text">افهم صاحبك</span>
+    <div class="footer-dot"></div>
+  </div>
+  <a class="admin-link" href="players-admin.html">
+    <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+    إدارة الأسماء
+  </a>
+</footer>
+
+<script>
+/* ══════════════════════════════════════
+   PLAYERS — from admin or default
+══════════════════════════════════════ */
+const players = [
+  "Lionel Messi",
+  "Cristiano Ronaldo",
+  "Kylian Mbappé",
+  "Erling Haaland",
+  "Neymar Jr.",
+  "Kevin De Bruyne",
+  "Mohamed Salah",
+  "Robert Lewandowski",
+  "Karim Benzema",
+  "Luka Modrić",
+  "Vinícius Júnior",
+  "Jude Bellingham",
+  "Rodri",
+  "Harry Kane",
+  "Sadio Mané",
+  "Heung-min Son",
+  "Virgil van Dijk",
+  "Thibaut Courtois",
+  "Alisson Becker",
+  "Manuel Neuer",
+  "Joshua Kimmich",
+  "Bernardo Silva",
+  "Phil Foden",
+  "Bukayo Saka",
+  "Martin Ødegaard",
+  "Declan Rice",
+  "Federico Valverde",
+  "Jamal Musiala",
+  "Antoine Griezmann",
+  "Paulo Dybala",
+  "Lautaro Martínez",
+  "Romelu Lukaku",
+  "Bruno Fernandes",
+  "Marcus Rashford",
+  "Rafael Leão",
+  "Theo Hernández",
+  "Achraf Hakimi",
+  "Alphonso Davies",
+  "Trent Alexander-Arnold",
+  "Reece James",
+  "João Cancelo",
+  "Ruben Dias",
+  "Marquinhos",
+  "Milan Škriniar",
+  "Dayot Upamecano",
+  "Antonio Rüdiger",
+  "Éder Militão",
+  "Ederson",
+  "Mike Maignan",
+  "Gianluigi Donnarumma",
+  "Pedri",
+  "Gavi",
+  "Ansu Fati",
+  "Raphinha",
+  "Ousmane Dembélé",
+  "Ángel Di María",
+  "Gabriel Jesus",
+  "Gabriel Martinelli",
+  "Kai Havertz",
+  "Mason Mount",
+  "Enzo Fernández",
+  "Moisés Caicedo",
+  "Christopher Nkunku",
+  "Victor Osimhen",
+  "Dušan Vlahović",
+  "Ciro Immobile",
+  "James Rodríguez",
+  "Ángel Correa",
+  "Rodrygo",
+  "Endrick",
+  "Julián Álvarez",
+  "Darwin Núñez",
+  "Luis Díaz",
+  "Federico Chiesa",
+  "Nicolò Barella",
+  "Serge Gnabry",
+  "Leroy Sané",
+  "Kingsley Coman",
+  "Thomas Müller",
+  "Robert Sánchez",
+  "Edouard Mendy",
+  "Kalidou Koulibaly",
+  "João Félix",
+  "Ilkay Gündoğan",
+  "Toni Kroos",
+  "Casemiro",
+  "Sergio Busquets",
+  "Jordi Alba",
+  "Marcelo",
+  "Dani Carvajal",
+  "Giorgio Chiellini",
+  "Leonardo Bonucci",
+  "Zlatan Ibrahimović",
+  "Andrés Iniesta",
+  "Xavi Hernández",
+  "Luis Suárez",
+  "Sergio Ramos",
+  "Gareth Bale",
+  "Eden Hazard",
+  "Thiago Silva",
+  "David Silva",
+  "Sergio Agüero",
+  "Philipp Lahm",
+  "Dani Alves",
+  "Gerard Piqué",
+  "Arturo Vidal",
+  "Ivan Rakitić",
+  "Mesut Özil",
+  "Paul Pogba",
+  "N’Golo Kanté",
+  "Alexis Sánchez",
+  "Gonzalo Higuaín",
+  "Edinson Cavani",
+  "Mario Götze",
+  "Cesc Fàbregas",
+  "David Villa",
+  "Fernando Torres",
+  "Wayne Rooney",
+  "Robin van Persie",
+  "Arjen Robben",
+  "Franck Ribéry",
+  "Marco Reus",
+  "Raheem Sterling",
+  "Son Heung-min",
+  "Mats Hummels",
+  "Jérôme Boateng",
+  "Diego Godín",
+  "Jan Oblak",
+  "Petr Čech",
+  "Iker Casillas",
+  "Gianluigi Buffon",
+  "Mauro Icardi",
+  "Pierre-Emerick Aubameyang",
+  "Juan Mata",
+  "Xabi Alonso",
+  "Andrea Pirlo",
+  "Bastian Schweinsteiger",
+  "Sami Khedira",
+  "Mario Balotelli",
+  "Radamel Falcao",
+  "Dimitri Payet",
+  "Douglas Costa",
+  "Douglas Luiz",
+  "James Milner",
+  "Ashley Cole",
+  "Vincent Kompany",
+  "David de Gea",
+  "Keylor Navas",
+  "Samuel Umtiti",
+  "Raphaël Varane",
+  "Kalidou Sidibé",
+  "Marcelo Brozović",
+  "Marek Hamšík",
+  "Dries Mertens",
+  "Lorenzo Insigne",
+  "Arturo Mina",
+  "Carlos Tevez",
+  "James Ward-Prowse",
+  "Jack Wilshere",
+  "Christian Eriksen",
+  "Gareth McAuley",
+  "Ivan Perišić",
+  "Radja Nainggolan",
+  "Fernandinho",
+  "Mohamed Elneny",
+  "Mahmoud Hassan Trezeguet",
+  "Ahmed Hegazi",
+  "Omar Marmoush",
+  "Mostafa Mohamed",
+  "Mohamed Abdelmonem",
+  "Mohamed El Shenawy",
+  "Ramadan Sobhi",
+  "Emam Ashour",
+  "Zizo",
+  "Abdallah El Said",
+  "Mahmoud Kahraba",
+  "Amr El Solia",
+  "Ali Maaloul",
+  "Hussein El Shahat",
+  "Taher Mohamed Taher",
+  "Akram Tawfik",
+  "Hamdi Fathi",
+  "Marwan Attia",
+  "Ahmed Fathy",
+  "Wael Gomaa",
+  "Mohamed Aboutrika",
+  "Essam El Hadary",
+  "Mohamed Barakat",
+  "Mohamed Nagy Gedo",
+  "Emad Meteb",
+  "Mohamed Zidan",
+  "Hosni Abd Rabou",
+  "Ahmed Hassan",
+  "Mohamed Shawky",
+  "Amr Zaki",
+  "Ahmed Elmohamady",
+  "Shikabala",
+  "Hazem Emam",
+  "Hossam Hassan",
+  "Ibrahim Hassan",
+  "Tarek Hamed",
+  "Mahmoud Fathallah",
+  "Abdel Wahed El Sayed",
+  "Ahmed Samir Farag",
+  "Ahmed Eid Abdel Malek",
+  "Ahmed Ali",
+  "Ahmed Reda",
+  "Ahmed Samy",
+  "Ahmed Yasser Rayan",
+  "Mostafa Fathi",
+  "Nasser Maher",
+  "Karim Fouad",
+  "Mohamed Hany",
+  "Yasser Ibrahim",
+  "Rami Rabia",
+  "Saad Samir",
+  "Ayman Ashraf",
+  "Ahmed Abdelkader",
+  "Saleh Gomaa",
+  "Walid Soliman",
+  "Hossam Ghaly",
+  "Mohamed Sobhi",
+  "Mohamed Awad",
+  "Gaber Bassiouny",
+  "Ahmed Kassem",
+  "Karim Hafez",
+  "Omar Gaber",
+  "Ahmed Refaat",
+  "Mohamed Farouk",
+  "Islam Issa",
+  "Amr Marei",
+  "Marwan Mohsen",
+  "Ahmed Hassan Mekky",
+  "Mohamed Ibrahim",
+  "Omar El Saeed",
+  "Ahmed Tawfik",
+  "Mahmoud Alaa",
+  "Ali Gabr",
+  "Mahmoud Hamdy El Wensh",
+  "Mahmoud Abdel Aziz",
+  "Mohamed Ashraf Roqa",
+  "Islam Gaber",
+  "Youssef Obama",
+  "Tamer Abdelhamid",
+  "Ayman Younes",
+  "Gamal Abdelhamid",
+  "Magdi Abdelghani",
+  "Taher Abouzeid",
+  "Rabie Yassin",
+  "Hany Ramzy",
+  "Mido",
+  "Mohamed Amine Zaki",
+  "Abdelhalim Ali",
+  "Hassan Shehata",
+  "Farouk Gaafar",
+  "Ali Abu Greisha",
+  "Mahmoud El Khatib",
+  "Ahmed El Kass",
+  "Reda Abdel Aal",
+  "Mohamed Omar",
+  "Mostafa Younes",
+  "Pelé",
+  "Diego Maradona",
+  "Johan Cruyff",
+  "Franz Beckenbauer",
+  "Ferenc Puskás",
+  "George Best",
+  "Eusébio",
+  "Bobby Charlton",
+  "Garrincha",
+  "Alfredo Di Stéfano",
+  "Zico",
+  "Romário",
+  "Rivaldo",
+  "Ronaldinho",
+  "Kaká",
+  "Ronaldo Nazário",
+  "Jairzinho",
+  "Didi",
+  "Carlos Alberto Torres",
+  "Cafu",
+  "Roberto Carlos",
+  "Rivellino",
+  "Sócrates",
+  "Lev Yashin",
+  "Gerd Müller",
+  "Lothar Matthäus",
+  "Didier Deschamps",
+  "Lilian Thuram",
+  "Marcel Desailly",
+  "Laurent Blanc",
+  "Patrick Vieira",
+  "Claude Makélélé",
+  "Eric Cantona",
+  "Dennis Bergkamp",
+  "Ruud Gullit",
+  "Marco van Basten",
+  "Frank Rijkaard",
+  "Clarence Seedorf",
+  "Edwin van der Sar",
+  "Jaap Stam",
+  "Ruud van Nistelrooy",
+  "Wesley Sneijder",
+  "Johan Neeskens",
+  "Kenny Dalglish",
+  "Ian Rush",
+  "John Barnes",
+  "Gary Lineker",
+  "Paul Gascoigne",
+  "Alan Shearer",
+  "Rio Ferdinand",
+  "John Terry",
+  "Frank Lampard",
+  "Michael Owen",
+  "Peter Shilton",
+  "Bobby Moore",
+  "George Weah",
+  "Roger Milla",
+  "Samuel Eto'o",
+  "Yaya Touré",
+  "Didier Drogba",
+  "Michael Essien",
+  "Abedi Pelé",
+  "Jay-Jay Okocha",
+  "Nwankwo Kanu",
+  "Rogerio Ceni",
+  "Enzo Francescoli",
+  "Daniel Passarella",
+  "Javier Zanetti",
+  "Gabriel Batistuta",
+  "Hernán Crespo",
+  "Juan Román Riquelme",
+  "Diego Simeone",
+  "Roberto Baggio",
+  "Alessandro Del Piero",
+  "Francesco Totti",
+  "Paolo Maldini",
+  "Franco Baresi",
+  "Fabio Cannavaro",
+  "Gianluca Vialli",
+  "Gianfranco Zola",
+  "Giuseppe Meazza"
+];
+
+/* ══ Ratings pool for random card feel ══ */
+const RATINGS = [86,87,88,89,90,91,92,93,94,95];
+
+let animating = false, cardVisible = false;
+
+/* ══ HANDLE CLICK ══ */
+function handleClick() {
+  if (animating) return;
+  cardVisible ? hideCard() : drawCard();
+}
+
+/* ══ HIDE CARD ══ */
+function hideCard() {
+  animating = true;
+  const card    = document.getElementById('card');
+  const hint    = document.getElementById('hint');
+  const btnOut  = document.getElementById('btnOuter');
+
+  btnOut.classList.remove('kick');
+  void btnOut.offsetWidth;
+  btnOut.classList.add('kick');
+
+  card.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+  card.style.opacity    = '0';
+  card.style.transform  = 'translateY(60px) rotate(12deg) scale(0.7)';
+
+  setTimeout(() => {
+    card.classList.remove('show');
+    card.style.transition = '';
+    card.style.opacity    = '';
+    card.style.transform  = '';
+    cardVisible = false;
+    hint.textContent = 'اضغط الزرار عشان تسحب كارت';
+    hint.classList.remove('active');
+    btnOut.classList.remove('kick');
+    animating = false;
+  }, 380);
+}
+
+/* ══ DRAW CARD ══ */
+function drawCard() {
+  animating = true;
+
+  const pick   = players[Math.floor(Math.random() * players.length)];
+  const card     = document.getElementById('card');
+  const cardName = document.getElementById('cardName');
+  const hint     = document.getElementById('hint');
+  const btnOut   = document.getElementById('btnOuter');
+
+  /* Reset card state */
+  card.classList.remove('fly', 'show');
+  card.style.opacity   = '';
+  card.style.transform = '';
+  card.style.transition= '';
+
+  cardName.textContent = '···';
+
+  btnOut.classList.remove('kick');
+  void btnOut.offsetWidth;
+  btnOut.classList.add('kick');
+
+  setTimeout(() => {
+    cardName.textContent = pick;
+    card.classList.add('fly');
+
+    setTimeout(() => {
+      card.classList.remove('fly');
+      card.classList.add('show');
+      cardVisible = true;
+      hint.textContent = 'اضغط تاني عشان تلغي الكارت';
+      hint.classList.add('active');
+      btnOut.classList.remove('kick');
+      animating = false;
+      launchConfetti();
+    }, 670);
+  }, 80);
+}
+
+/* ══ CONFETTI ══ */
+const cnv = document.getElementById('confetti-canvas');
+const ctx = cnv.getContext('2d');
+let particles = [], raf = null;
+
+const COLORS = ['#4fc3f7','#81d4fa','#ffffff','#e1f5fe','#1a2a4a','#0d1a33','#ffb030','#e69500'];
+
+function resizeCnv() {
+  cnv.width  = window.innerWidth;
+  cnv.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCnv);
+resizeCnv();
+
+function makeParticle() {
+  return {
+    x:   Math.random() * cnv.width,
+    y:   -20,
+    w:   Math.random() * 9 + 4,
+    h:   Math.random() * 5 + 2,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    rot: Math.random() * 360,
+    rs:  (Math.random() - 0.5) * 8,
+    vx:  (Math.random() - 0.5) * 2.5,
+    vy:  Math.random() * 2.5 + 1.5,
+    amp: Math.random() * 2.5,
+    spd: Math.random() * 0.04 + 0.01,
+    ph:  Math.random() * Math.PI * 2,
+    op:  1
+  };
+}
+
+function launchConfetti() {
+  for (let i = 0; i < 140; i++) particles.push(makeParticle());
+  if (!raf) animateConfetti();
+}
+
+function animateConfetti() {
+  ctx.clearRect(0, 0, cnv.width, cnv.height);
+  particles.forEach(p => {
+    p.ph += p.spd;
+    p.x  += p.vx + Math.sin(p.ph) * p.amp;
+    p.y  += p.vy;
+    p.rot+= p.rs;
+    if (p.y > cnv.height * 0.72) p.op -= 0.025;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot * Math.PI / 180);
+    ctx.globalAlpha = Math.max(p.op, 0);
+    ctx.fillStyle   = p.color;
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  });
+  particles = particles.filter(p => p.y < cnv.height + 30 && p.op > 0);
+  if (particles.length > 0) {
+    raf = requestAnimationFrame(animateConfetti);
+  } else {
+    raf = null;
+    ctx.clearRect(0, 0, cnv.width, cnv.height);
+  }
+}
+</script>
+</body>
+</html>
